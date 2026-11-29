@@ -32,6 +32,8 @@ export type BillRow = {
   funding_account_type?: "account" | "income_pot" | null;
   funding_account_id?: string | null;
   funding_strategy_id?: string | null;
+  nextDueDateInput: string;
+  next_due_date_after_payment?: string | null;
   nextDueDateDisplay: string;
   status: string;
   auto_pay_enabled?: boolean | null;
@@ -84,7 +86,7 @@ type BillsSectionProps = {
   saveBillEdit: (id: string) => Promise<void>;
   cancelEditBill: () => void;
   archiveBill: (id: string) => Promise<void>;
-  resetBillDueDate: (id: string) => Promise<void>;
+  resetBillDueDate: (id: string, nextDueDate: string | null) => Promise<BillPaymentResult>;
   updatePaymentAutomation: (id: string, patch: AutomationPatch) => Promise<void>;
   paymentWritesAvailable: boolean;
 };

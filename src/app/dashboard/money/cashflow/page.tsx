@@ -54,6 +54,7 @@ import {
   buildIncomeBuckets,
   formatDate,
   formatShortDate,
+  toDateInputValue,
   getNextIncomeDateDisplay,
   parseDateOnly,
   getFundingSourceBalance,
@@ -344,6 +345,7 @@ export default function CashFlowPage() {
         assigned_income_date: bill.assigned_income_date || "",
         funding_source_id: bill.funding_source_id || "",
         nextDueDate,
+        nextDueDateInput: toDateInputValue(nextDueDate),
         nextDueDateDisplay: formatShortDate(nextDueDate),
         status:
           currentCycleRemaining <= 0

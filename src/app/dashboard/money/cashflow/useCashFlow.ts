@@ -15,7 +15,7 @@ import { useCashFlowPaymentState } from "./hooks/useCashFlowPaymentState";
 import { useCashFlowProjection } from "./hooks/useCashFlowProjection";
 import { useCashFlowDataLoader } from "./hooks/useCashFlowDataLoader";
 import { useCashFlowPaymentActions } from "./hooks/useCashFlowPaymentActions";
-import { buildResetDueDatePayload } from "./dueDateReset";
+import { buildResetDueDatePayload, isValidDueDateInput, persistBillDueDate } from "./dueDateReset";
 import type { AutomationPatch } from "@/app/dashboard/money/components/PaymentAutomationControls";
 import { reportClientOperationFailure } from "@/lib/clientDiagnostics";
 import { useBeastMoneyPaymentWriteGate } from "@/lib/hooks/useBeastMoneyPaymentWriteGate";
@@ -822,10 +822,26 @@ export function useCashFlow() {
     await load();
   }
 
-  async function resetBillDueDate(id: string) {
-    const supabase = createClient();
-    await supabase.from("bill_events").update(buildResetDueDatePayload()).eq("id", id);
-    await load();
+  async function resetBillDueDate(id: string, nextDueDate: string | null) {
+    if (nextDueDate !== null && !isValidDueDateInput(nextDueDate)) {
+      return { ok: false, message: "Select a valid next due date." };
+    }
+
+    try {
+      const supabase = createClient();
+      const userId = await getUserId(supabase);
+      if (!userId) return { ok: false, message: "Sign in again to update the next due date." };
+
+      if (!(await persistBillDueDate(supabase, userId, id, nextDueDate))) {
+        return { ok: false, message: "Could not verify the bill’s next due date. Refresh and try again." };
+      }
+
+      await load();
+      setBills((current) => current.map((bill) => bill.id === id ? { ...bill, next_due_date_after_payment: nextDueDate } : bill));
+      return { ok: true, message: "Next due date updated. Payment history was preserved." };
+    } catch {
+      return { ok: false, message: "Could not update the bill’s next due date. Please try again." };
+    }
   }
 
   async function updatePaymentAutomation(kind: "bill" | "debt", id: string, patch: AutomationPatch) {
