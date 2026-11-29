@@ -10,26 +10,26 @@ import {
 } from "../src/lib/velocity";
 
 const ownerId = "owner-1";
-const heloc = { id: "heloc-1", user_id: ownerId, name: "Home HELOC", balance: 24000, credit_limit: 50000, interest_rate: 8.25, minimum_payment: 350, is_archived: false };
-const planning = { max_utilization_percent: "66", recovery_months: "6", emergency_reserve_amount: "1000", allow_super_velocity: false };
+const heloc = { id: "heloc-1", user_id: ownerId, name: "Home HELOC", balance: 6100, credit_limit: 11500, interest_rate: 7.75, minimum_payment: 110, is_archived: false };
+const planning = { max_utilization_percent: "70", recovery_months: "8", emergency_reserve_amount: "1800", allow_super_velocity: false };
 
 test("Velocity resolves current canonical HELOC values by stable owner-scoped ID", () => {
-  const current = { ...heloc, balance: 21500, credit_limit: 52000, interest_rate: 7.9 };
+  const current = { ...heloc, balance: 8300, credit_limit: 13200, interest_rate: 7.25 };
   const resolution = resolveCanonicalVelocitySource(current.id, ownerId, [current]);
   assert.equal(resolution.status, "ready");
   if (resolution.status !== "ready") return;
   const settings = canonicalDebtToVelocitySettings(resolution.source, planning);
   assert.equal(settings.source_debt_id, current.id);
-  assert.equal(settings.current_balance, 21500);
-  assert.equal(settings.credit_limit, 52000);
-  assert.equal(settings.source_apr, 7.9);
-  assert.equal(deriveCanonicalAvailableCredit(current), 30500);
+  assert.equal(settings.current_balance, 8300);
+  assert.equal(settings.credit_limit, 13200);
+  assert.equal(settings.source_apr, 7.25);
+  assert.equal(deriveCanonicalAvailableCredit(current), 4900);
 });
 
 test("Velocity preserves planning fields and has no independently editable shared balance", () => {
   const settings = canonicalDebtToVelocitySettings(heloc, planning);
-  assert.equal(settings.recovery_months, "6");
-  assert.equal(settings.max_utilization_percent, "66");
+  assert.equal(settings.recovery_months, "8");
+  assert.equal(settings.max_utilization_percent, "70");
   const page = readFileSync("src/app/dashboard/money/velocity/page.tsx", "utf8");
   assert.doesNotMatch(page, /updateVelocitySetting\("current_balance"/);
   assert.doesNotMatch(page, /updateVelocitySetting\("credit_limit"/);
@@ -41,30 +41,30 @@ test("Velocity preserves planning fields and has no independently editable share
 test("canonical HELOC values override stale legacy fields passed with planning settings", () => {
   const legacySettings = {
     ...planning,
-    current_balance: 50000,
-    credit_limit: 60000,
-    source_apr: 9.15,
+    current_balance: 9500,
+    credit_limit: 12500,
+    source_apr: 8.75,
   };
   const settings = canonicalDebtToVelocitySettings(
-    { ...heloc, balance: 40404, credit_limit: 60000, interest_rate: 9.4 },
+    { ...heloc, balance: 7200, credit_limit: 12000, interest_rate: 10.25 },
     legacySettings
   );
 
-  assert.equal(settings.current_balance, 40404);
-  assert.equal(settings.credit_limit, 60000);
-  assert.equal(settings.source_apr, 9.4);
-  assert.equal(deriveCanonicalAvailableCredit({ ...heloc, balance: 40404, credit_limit: 60000 }), 19596);
+  assert.equal(settings.current_balance, 7200);
+  assert.equal(settings.credit_limit, 12000);
+  assert.equal(settings.source_apr, 10.25);
+  assert.equal(deriveCanonicalAvailableCredit({ ...heloc, balance: 7200, credit_limit: 12000 }), 4800);
 });
 
 test("Velocity gets missing line details from a linked funding source while keeping debt balance canonical", () => {
   const merged = mergeVelocityDebtCreditDetails(
-    [{ ...heloc, credit_limit: null, interest_rate: 0, balance: 21500 }],
-    [{ linked_debt_id: heloc.id, credit_limit: 52000, interest_rate: 7.9, is_active: true }]
+    [{ ...heloc, credit_limit: null, interest_rate: 0, balance: 8300 }],
+    [{ linked_debt_id: heloc.id, credit_limit: 13200, interest_rate: 7.25, is_active: true }]
   )[0];
 
-  assert.equal(merged.balance, 21500);
-  assert.equal(merged.credit_limit, 52000);
-  assert.equal(merged.interest_rate, 7.9);
+  assert.equal(merged.balance, 8300);
+  assert.equal(merged.credit_limit, 13200);
+  assert.equal(merged.interest_rate, 7.25);
 });
 
 test("missing archived and cross-owner HELOCs never silently reassign", () => {
@@ -74,7 +74,7 @@ test("missing archived and cross-owner HELOCs never silently reassign", () => {
 });
 
 test("canonical changes produce owner-scoped evidence without claiming payment", () => {
-  const evidence = buildCanonicalVelocityChangeEvidence(ownerId, heloc, { ...heloc, balance: 21500, credit_limit: 52000, interest_rate: 7.9 }, "2026-07-21T12:00:00.000Z");
+  const evidence = buildCanonicalVelocityChangeEvidence(ownerId, heloc, { ...heloc, balance: 8300, credit_limit: 13200, interest_rate: 7.25 }, "2026-07-21T12:00:00.000Z");
   assert.ok(evidence);
   assert.equal(evidence.event.ownerId, ownerId);
   assert.equal((evidence.event.payload as { paymentConfirmed: boolean }).paymentConfirmed, false);
