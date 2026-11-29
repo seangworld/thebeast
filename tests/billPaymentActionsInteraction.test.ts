@@ -40,18 +40,20 @@ function Harness({
   markBillPaid,
   resetBillDueDate = async () => ({ ok: true, message: "Saved." }),
   currentBill = bill,
+  editing = false,
   paymentWritesAvailable = true,
 }: {
   addBillPayment: (amount: number, operationId: string) => Promise<BillPaymentResult>;
   markBillPaid: (operationId: string) => Promise<BillPaymentResult>;
   resetBillDueDate?: (id: string, nextDueDate: string | null) => Promise<BillPaymentResult>;
   currentBill?: typeof bill;
+  editing?: boolean;
   paymentWritesAvailable?: boolean;
 }) {
   const [partialPayments, setPartialPayments] = useState<Record<string, string>>({});
   return React.createElement(BillPaymentControls, {
     bill: currentBill,
-    editingBillId: null,
+    editingBillId: editing ? currentBill.id : null,
     partialPayments,
     setPartialPayments,
     addBillPayment: async (_bill, amount, id) => addBillPayment(amount, id),
@@ -187,4 +189,25 @@ test("a failed due date save keeps the selected date available for retry", async
 
   assert.equal((await scope.findByRole("alert")).textContent, "Could not update the next due date.");
   assert.equal(dateInput.value, "2027-01-15");
+});
+
+test("the due date picker remains available without exiting bill edit mode", async () => {
+  const calls: Array<string | null> = [];
+  const view = render(React.createElement(Harness, {
+    editing: true,
+    addBillPayment: async () => assert.fail("Unexpected payment"),
+    markBillPaid: async () => assert.fail("Unexpected payment"),
+    resetBillDueDate: async (_id, date) => {
+      calls.push(date);
+      return { ok: true, message: "Next due date updated." };
+    },
+  }));
+  const scope = within(view.container);
+  assert.equal(scope.queryByRole("button", { name: /^Pay$/ }), null);
+  fireEvent.click(scope.getByRole("button", { name: "Reset Due Date" }));
+  fireEvent.change(scope.getByLabelText("Select custom next due date"), { target: { value: "2027-01-15" } });
+  fireEvent.click(scope.getByRole("button", { name: "Save Custom Date" }));
+  await scope.findByRole("status");
+  assert.deepEqual(calls, ["2027-01-15"]);
+  assert.ok(scope.getByRole("button", { name: /^Save$/ }));
 });
