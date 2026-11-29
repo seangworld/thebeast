@@ -2,6 +2,7 @@
 
 import { Dispatch, SetStateAction, useRef, useState } from "react";
 import type { BillRow } from "./BillsSection";
+import { isValidDueDateInput } from "../dueDateReset";
 import { createFinancialOperationId } from "../../../../../lib/atomicFinancialCommands";
 import { BEASTMONEY_PAYMENT_MAINTENANCE_MESSAGE } from "../../../../../lib/beastMoneyPaymentWriteGate";
 
@@ -18,7 +19,7 @@ type BillPaymentControlsProps = {
   saveBillEdit: (id: string) => Promise<void>;
   cancelEditBill: () => void;
   archiveBill: (id: string) => Promise<void>;
-  resetBillDueDate: (id: string) => Promise<void>;
+  resetBillDueDate: (id: string, nextDueDate: string | null) => Promise<BillPaymentResult>;
   paymentWritesAvailable: boolean;
 };
 
@@ -37,7 +38,10 @@ export default function BillPaymentControls({
   paymentWritesAvailable,
 }: BillPaymentControlsProps) {
   const actionClass = "w-full whitespace-nowrap px-4 text-sm";
+  const [showDueDatePicker, setShowDueDatePicker] = useState(false);
+  const [customDueDate, setCustomDueDate] = useState("");
   const [isResettingDueDate, setIsResettingDueDate] = useState(false);
+  const [dueDateResult, setDueDateResult] = useState<BillPaymentResult | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const pendingPayment = useRef<{ fingerprint: string; operationId: string } | null>(null);
 
@@ -55,10 +59,19 @@ export default function BillPaymentControls({
     if (result.ok) pendingPayment.current = null;
   }
 
-  async function handleResetDueDate() {
+  function openDueDatePicker() {
+    setCustomDueDate(bill.nextDueDateInput);
+    setDueDateResult(null);
+    setShowDueDatePicker(true);
+  }
+
+  async function handleResetDueDate(nextDueDate: string | null) {
+    setDueDateResult(null);
     setIsResettingDueDate(true);
     try {
-      await resetBillDueDate(bill.id);
+      const result = await resetBillDueDate(bill.id, nextDueDate);
+      setDueDateResult(result);
+      if (result.ok) setShowDueDatePicker(false);
     } finally {
       setIsResettingDueDate(false);
     }
@@ -117,14 +130,31 @@ export default function BillPaymentControls({
           Edit
         </button>
 
-        <button
-          type="button"
-          onClick={handleResetDueDate}
-          disabled={isResettingDueDate}
-          className={`beast-button-secondary ${actionClass}`}
-        >
-          {isResettingDueDate ? "Resetting..." : "Reset Due"}
+        <button type="button" onClick={openDueDatePicker} disabled={showDueDatePicker} className={`beast-button-secondary ${actionClass}`}>
+          Reset Due Date
         </button>
+
+        {showDueDatePicker ? (
+          <div role="group" aria-label={`${bill.name} reset due date`} className="grid min-w-0 gap-3 rounded-xl border border-[#2a3242] bg-[#0f1419] p-3">
+            <p className="text-[#c7cfdb]">This sets the next occurrence without changing the bill’s frequency or payment history.</p>
+            <label className="money-field-label">
+              Select custom next due date
+              <input type="date" value={customDueDate} onChange={(event) => setCustomDueDate(event.target.value)} disabled={isResettingDueDate} className="beast-input mt-2 min-w-0 w-full" />
+            </label>
+            <button type="button" onClick={() => void handleResetDueDate(customDueDate)} disabled={isResettingDueDate || !isValidDueDateInput(customDueDate)} className={`beast-button ${actionClass}`}>
+              {isResettingDueDate ? "Saving…" : "Save Custom Date"}
+            </button>
+            {bill.next_due_date_after_payment ? (
+              <button type="button" onClick={() => void handleResetDueDate(null)} disabled={isResettingDueDate} className="beast-button-secondary w-full text-sm">
+                Clear exact date and use due day
+              </button>
+            ) : null}
+            <button type="button" onClick={() => { setShowDueDatePicker(false); setDueDateResult(null); }} disabled={isResettingDueDate} className={`beast-button-secondary ${actionClass}`}>
+              Cancel
+            </button>
+          </div>
+        ) : null}
+        {dueDateResult ? <p role={dueDateResult.ok ? "status" : "alert"} className={dueDateResult.ok ? "rounded bg-emerald-950/60 px-3 py-2 text-emerald-200" : "rounded bg-red-950/60 px-3 py-2 text-red-200"}>{dueDateResult.message}</p> : null}
 
         <button
           type="button"

@@ -30,6 +30,7 @@ const bill = {
   paid: 20,
   remaining: 100,
   frequency: "monthly",
+  nextDueDateInput: "2026-08-15",
   nextDueDateDisplay: "August 15",
   status: "Due Soon",
 };
@@ -37,15 +38,19 @@ const bill = {
 function Harness({
   addBillPayment,
   markBillPaid,
+  resetBillDueDate = async () => ({ ok: true, message: "Saved." }),
+  currentBill = bill,
   paymentWritesAvailable = true,
 }: {
   addBillPayment: (amount: number, operationId: string) => Promise<BillPaymentResult>;
   markBillPaid: (operationId: string) => Promise<BillPaymentResult>;
+  resetBillDueDate?: (id: string, nextDueDate: string | null) => Promise<BillPaymentResult>;
+  currentBill?: typeof bill;
   paymentWritesAvailable?: boolean;
 }) {
   const [partialPayments, setPartialPayments] = useState<Record<string, string>>({});
   return React.createElement(BillPaymentControls, {
-    bill,
+    bill: currentBill,
     editingBillId: null,
     partialPayments,
     setPartialPayments,
@@ -55,7 +60,7 @@ function Harness({
     saveBillEdit: async () => undefined,
     cancelEditBill: () => undefined,
     archiveBill: async () => undefined,
-    resetBillDueDate: async () => undefined,
+    resetBillDueDate,
     paymentWritesAvailable,
   });
 }
@@ -136,4 +141,50 @@ test("bill payment controls are disabled with safe copy during maintenance", () 
     true
   );
   assert.match(view.container.textContent || "", /temporarily unavailable while BeastMoney is being updated/);
+});
+
+test("yearly bill Actions calendar saves the exact next due date without making a payment", async () => {
+  const calls: Array<{ id: string; date: string | null }> = [];
+  const view = render(React.createElement(Harness, {
+    currentBill: { ...bill, frequency: "yearly", status: "Late", nextDueDateInput: "2026-11-15" },
+    addBillPayment: async () => assert.fail("Changing the due date must not record a payment"),
+    markBillPaid: async () => assert.fail("Changing the due date must not mark a bill paid"),
+    resetBillDueDate: async (id, date) => {
+      calls.push({ id, date });
+      return { ok: true, message: "Next due date updated." };
+    },
+  }));
+
+  const scope = within(view.container);
+  fireEvent.click(scope.getByRole("button", { name: "Reset Due Date" }));
+  const dateInput = scope.getByLabelText("Select custom next due date") as HTMLInputElement;
+  assert.equal(dateInput.type, "date");
+  assert.equal(dateInput.value, "2026-11-15");
+  assert.deepEqual(calls, []);
+  fireEvent.change(dateInput, { target: { value: "2027-01-15" } });
+  fireEvent.click(scope.getByRole("button", { name: "Save Custom Date" }));
+
+  const status = await scope.findByRole("status");
+  assert.equal(status.textContent, "Next due date updated.");
+  assert.deepEqual(calls, [{ id: bill.id, date: "2027-01-15" }]);
+  assert.equal(scope.queryByLabelText("Select custom next due date"), null);
+});
+
+test("a failed due date save keeps the selected date available for retry", async () => {
+  const view = render(React.createElement(Harness, {
+    addBillPayment: async () => assert.fail("Unexpected payment"),
+    markBillPaid: async () => assert.fail("Unexpected payment"),
+    resetBillDueDate: async () => ({ ok: false, message: "Could not update the next due date." }),
+  }));
+
+  const scope = within(view.container);
+  fireEvent.click(scope.getByRole("button", { name: "Reset Due Date" }));
+  const dateInput = scope.getByLabelText("Select custom next due date") as HTMLInputElement;
+  fireEvent.change(dateInput, { target: { value: "" } });
+  assert.equal(scope.getByRole("button", { name: "Save Custom Date" }).hasAttribute("disabled"), true);
+  fireEvent.change(dateInput, { target: { value: "2027-01-15" } });
+  fireEvent.click(scope.getByRole("button", { name: "Save Custom Date" }));
+
+  assert.equal((await scope.findByRole("alert")).textContent, "Could not update the next due date.");
+  assert.equal(dateInput.value, "2027-01-15");
 });
