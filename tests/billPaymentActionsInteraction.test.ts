@@ -203,11 +203,11 @@ test("the due date picker remains available without exiting bill edit mode", asy
     },
   }));
   const scope = within(view.container);
-  assert.equal(scope.queryByRole("button", { name: "Pay", exact: true }), null);
+  assert.equal(scope.queryByRole("button", { name: /^Pay$/ }), null);
   fireEvent.click(scope.getByRole("button", { name: "Reset Due Date" }));
   fireEvent.change(scope.getByLabelText("Select custom next due date"), { target: { value: "2027-01-15" } });
   fireEvent.click(scope.getByRole("button", { name: "Save Custom Date" }));
   await scope.findByRole("status");
   assert.deepEqual(calls, ["2027-01-15"]);
-  assert.ok(scope.getByRole("button", { name: "Save", exact: true }));
+  assert.ok(scope.getByRole("button", { name: /^Save$/ }));
 });
