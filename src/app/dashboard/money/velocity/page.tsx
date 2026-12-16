@@ -1,5 +1,6 @@
 "use client";
 
+import { HelocCalculatorLink } from "@/app/dashboard/money/components/HelocCalculatorLink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -694,6 +695,7 @@ export default function VelocityPlannerPage() {
       description="Understand readiness, guardrails, recovery timing, risks, and deterministic comparisons before using revolving credit for debt payoff."
     >
       <div className="money-page-stack">
+        <div className="money-section-card"><HelocCalculatorLink /></div>
 
         <section className="grid gap-4 lg:grid-cols-2">
           <div className="money-section-card">
