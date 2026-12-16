@@ -1,3 +1,4 @@
+import { HelocCalculatorLink } from "@/app/dashboard/money/components/HelocCalculatorLink";
 import type { FundingSource } from "../cashflowUtils";
 import FundingIntelligence from "./FundingIntelligence";
 import FundingRecommendations from "./FundingRecommendations";
@@ -78,6 +79,7 @@ export default function FundingSourcesSection({
           <p className="mt-2 text-xs text-[#9aa7b8]">
             Link a revolving account to its matching debt to use one balance. Linked balances and available credit update from the debt record automatically.
           </p>
+          <p className="mt-3"><HelocCalculatorLink /></p>
         </div>
 
         <button

@@ -1,5 +1,6 @@
 "use client";
 
+import { HelocCalculatorLink } from "@/app/dashboard/money/components/HelocCalculatorLink";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -1184,6 +1185,7 @@ export default function DebtsPage() {
       }
     >
       <MoneyManagementNavigation />
+      <div className="money-section-card"><HelocCalculatorLink /></div>
       <div className="money-page-stack">
 
         {view === "debts" && !paymentWriteGate.paymentsAvailable ? (
