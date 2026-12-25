@@ -1,3 +1,4 @@
+import { moneyEvidenceCatalog } from "../moneyCoachEvidence";
 import { guidancePlanningState } from "./guidancePlanning";
 import { executeGuidanceDiscovery } from "./guidanceDiscovery";
 import { guidanceRuntimeLimits, guidanceResearchRequest, guidanceResearchUnavailable, guidanceCitationsValid, guidanceSourcesCitedInAnswer } from "./guidanceResearch";
@@ -221,6 +222,33 @@ export function parseRuntimePlan(payload: ResponsesPayload): RuntimePlan {
   return { ...raw, proposals, toolCalls };
 }
 
+// A request for a name/date is a schedule lookup. A request for advice,
+// affordability, changes or a payment must still go through the normal planner.
+export function nextBillLookupPlan(context: RuntimeContext): RuntimePlan | null {
+  if (context.professionalId !== "beastmoney.money-coach" || context.executionMode === "historical_reconciliation") return null;
+  const question = context.message.text.trim().replace(/\s+/g, " ")
+    .replace(/\s+(?:do not|don't) change anything[.!]?$/i, "")
+    .replace(/\s+(?:give|show)(?: me)? only (?:its |the )?name and due date[.!]?$/i, "");
+  if (!/^(?:(?:what|when)(?: is|'s|’s) (?:my|the) next bill(?: due)?|(?:what|which) bill is due next|(?:what|which) bill is (?:my )?next(?: to be paid)?)[?.!]?$/i.test(question)) return null;
+  const summary = context.structuredRecords.find(r => r.domain === "beastmoney.money-coach:canonical-affordability")?.record as Record<string, unknown> | undefined;
+  const bill = summary?.nextScheduledBill as {name?:unknown;date?:unknown} | undefined;
+  const available = summary?.billScheduleVerified === true && typeof bill?.name === "string"
+    && bill.name.trim().length > 0 && !/[\r\n]/.test(bill.name) && typeof bill.date === "string"
+    && /^\d{4}-\d{2}-\d{2}$/.test(bill.date) && Number.isFinite(Date.parse(bill.date))
+    && new Date(bill.date).toISOString().slice(0,10) === bill.date;
+  return {
+    intent: "answer", state: context.state, nextQuestion: null, proposals: [], navigationTarget: null,
+    toolCalls: [], research: null, handoff: null, responseContract: safeMemberAgentResponseContract,
+    response: available ? `${bill.name} — due ${bill.date}.`
+      : "I can’t confirm a next bill in the next 30 days. Check the saved bill schedule and due dates.",
+    financialAnalysis: {
+      snapshotId: moneyEvidenceCatalog(context).snapshotId, objective: "Read the next scheduled bill",
+      status: available ? "conditional" : "insufficient_evidence", claims: [], alternatives: [],
+      uncertainties: ["Based on saved bill dates within 30 days only. This does not establish affordability or confirm payment."],
+    },
+  };
+}
+
 export function validateRuntimePlan(context: RuntimeContext, plan: RuntimePlan) {
   const config = requireProfessionalConfig(context.professionalId);
   const validationFailures: string[] = [];
@@ -381,7 +409,7 @@ export async function runDigitalStaffRuntime(
   const responseSchema = buildRuntimeResponseSchema(config, executionContext);
   const modelStartedAt = Date.now();
   const planPerformance = healthPlanPerformance(executionContext, model);
-  const routingPlan = guidanceMandatoryResearchPlan(executionContext);
+  const routingPlan = nextBillLookupPlan(executionContext) || guidanceMandatoryResearchPlan(executionContext);
   if (!routingPlan) providerInvocationCount += 1;
   const payload = routingPlan ? null : await requestOpenAIResponseStream<ResponsesPayload>({
       model, store: false,

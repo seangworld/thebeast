@@ -8,7 +8,7 @@ import { getMonthlyFrequencyMultiplier, normalizeRecurringAmountToMonthly } from
 import { executeSpecialist, verifySpecialistResult, type SpecialistSnapshot } from "../src/lib/directorAssignments";
 import { verifyMoneyCoachReasoning, moneyCoachResearchQuery, type MoneyCoachReasoning } from "../src/lib/moneyCoachReasoning";
 import { projectRetirementScenario, type RetirementScenario } from "../src/lib/retirementModel";
-import { selectDigitalStaffModel, validateRuntimePlan } from "../src/lib/digitalStaffRuntime/runtime";
+import { selectDigitalStaffModel, validateRuntimePlan, nextBillLookupPlan } from "../src/lib/digitalStaffRuntime/runtime";
 import { moneyCoachModelConfiguration, moneyCoachProviderLimits } from "../src/lib/moneyCoachModelConfig";
 import type { RuntimeContext, RuntimePlan } from "../src/lib/digitalStaffRuntime/types";
 const date=new Date("2026-10-18T12:00:00Z");
@@ -83,4 +83,27 @@ test("next-bill dates survive missing cash settings but never a broken or trunca
   assert.equal(read().nextScheduledBill, null);
   r.bills = Array.from({length:200}, (_,i)=>({...r.bills[0], id:String(i)}));
   assert.equal(read().nextScheduledBill, null);
+});
+
+test("a verified next-bill lookup is not a supported affordability recommendation", () => {
+  const r = rows();
+  r.cashSettings = null;
+  const c = context(r);
+  c.message.text = "What is my next bill due? Give only its name and due date. Do not change anything.";
+  const plan = nextBillLookupPlan(c)!;
+  const result = validateRuntimePlan(c,plan);
+  assert.equal(result.response, "Rent — due 2026-10-25.");
+  assert.deepEqual(result.validationFailures, []);
+  assert.deepEqual(result.toolCalls, []);
+  assert.deepEqual(result.proposals, []);
+  assert.equal(result.research, null);
+  assert.ok(validateRuntimePlan(c,{...plan,financialAnalysis:{...plan.financialAnalysis!,status:"supported"}}).validationFailures.length);
+  for (const q of ["Can I afford my next bill?", "What is my next bill due? Pay it.", "What is my next bill due and how should I pay it?"]) {
+    c.message.text = q;
+    assert.equal(nextBillLookupPlan(c), null);
+  }
+  r.bills[0].due_date = null;
+  const invalid = context(r);
+  invalid.message.text = "Which bill is due next?";
+  assert.doesNotMatch(nextBillLookupPlan(invalid)!.response, /Rent|2026-/);
 });

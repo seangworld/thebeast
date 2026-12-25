@@ -486,6 +486,17 @@
       "reason": "Replace retired strong defaults for staff, health, education, Hunter and manuscript routes. Preserve model overrides, billing and access controls. Align Money Coach definitions and next-bill answers with the existing evidence checks. Migrate Tutor and shared Home planning and inventory chat defaults before GPT-4.1 mini retirement. Clarify multiplication explanations and distinguish general comparison methods from program research. Handle saved compact replies without a page exception. Retain detailed specialist evidence where present. Keep formatting instructions on general comparison questions local. Preserve research requirements for specific costs and deadlines. Separate bill schedule validation from unrelated missing cash data. Reject incomplete schedules.",
       "evidence": "Signed-in checks and regressions in digitalStaffDirector, guidanceNativeSchoolPlan and moneyCoachUpgrade. No competency change.",
       "sourceDigest": "8d941af39ebffc858735e199fdf804a6b3b14b612ab1871328be1bfb23c03ece"
+    },
+    {
+      "date": "2026-12-25",
+      "executor": "Codex",
+      "version": "Read-only next bill lookup",
+      "affectedStaffIds": [
+        "beastmoney.money-coach"
+      ],
+      "reason": "Read a simple next-bill date from the verified schedule. Preserve financial evidence checks, semantic validation and normal advice routing.",
+      "evidence": "moneyCoachUpgrade.test.ts covers conditional evidence, invalid schedules and requests for advice or payment.",
+      "sourceDigest": "d072927d95a9d15c27419f526e7e422c6250a0987baf7f2ed859c42282e0c8fd"
     }
   ]
 }
