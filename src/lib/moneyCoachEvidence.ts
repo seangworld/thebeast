@@ -1,7 +1,7 @@
 import type { RuntimeContext, StructuredKnowledgeProposal } from "./digitalStaffRuntime/types";
 import { normalizeRecurringAmountToMonthly } from "./financialMetrics";
 
-const cashKeys = ["safeToSpendToday","projectedAvailableCash","requiredCashNext30Days","billsDueNext30Days","incomeExpectedNext30Days","monthlyIncome","monthlyBills","monthlyDebtMinimums","monthlyAvailableCash","projectedCashBalance","currentCash","cashBuffer","plannedExtraDebtPayment"] as const;
+const cashKeys = ["nextScheduledBillAmount","safeToSpendToday","projectedAvailableCash","requiredCashNext30Days","billsDueNext30Days","incomeExpectedNext30Days","monthlyIncome","monthlyBills","monthlyDebtMinimums","monthlyAvailableCash","projectedCashBalance","currentCash","cashBuffer","plannedExtraDebtPayment"] as const;
 const factKeys = ["recurringIncomeExcludingDisputed","supportedExtraPayment","requestedExtraPayment"] as const;
 const strategyKeys = ["extraMonthly","totalInterest","totalPaid","monthsToPayoff"] as const;
 type Strategy = "minimum" | "snowball" | "avalanche";

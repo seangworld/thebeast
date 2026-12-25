@@ -9,26 +9,26 @@ import type { RuntimeContext } from '../src/lib/digitalStaffRuntime/types';
 const ctx: RuntimeContext = {ownerId:'member',professionalId:'beasthealth.health-advisor',conversationId:'conversation',message:{id:'m',role:'user',text:'Explain VA service connection requirements for this issue.',createdAt:'2026-09-17'},recentMessages:[],memories:[],structuredRecords:[{domain:'health',record:{title:'Private member history'}}],workspace:'/dashboard/health/veterans',state:{currentTopic:null,currentWorkspace:null,lastProfessionalQuestion:null,unresolvedQuestions:[],corrections:[],pendingApprovals:[],currentGoal:null,previousDecisions:[]}};
 test('latency tuning is limited to bounded drafting and mandatory research planning',()=>{
   const draft = {...ctx,message:{...ctx.message,text:'Help draft a short personal statement. Do not invent details.'}};
-  assert.deepEqual(healthPlanPerformance(draft,'gpt-5'),{reasoning:{effort:'low'}});
-  assert.match(healthPlanPerformance(ctx,'gpt-5').instruction || '',/Do not draft the substantive answer before retrieval/);
+  assert.deepEqual(healthPlanPerformance(draft,'gpt-6.2-sol'),{reasoning:{effort:'low'}});
+  assert.match(healthPlanPerformance(ctx,'gpt-6.2-sol').instruction || '',/Do not draft the substantive answer before retrieval/);
   for (const text of ['Explain my symptoms.','Draft a personal statement establishing medical causation.','Draft a personal statement about my diagnosis.']) {
-    assert.deepEqual(healthPlanPerformance({...ctx,message:{...ctx.message,text}},'gpt-5'),{});
+    assert.deepEqual(healthPlanPerformance({...ctx,message:{...ctx.message,text}},'gpt-6.2-sol'),{});
   }
-  assert.deepEqual(healthPlanPerformance({...draft,documents:[{id:'d',title:'Original',content:{}}]},'gpt-5'),{});
+  assert.deepEqual(healthPlanPerformance({...draft,documents:[{id:'d',title:'Original',content:{}}]},'gpt-6.2-sol'),{});
   assert.deepEqual(healthPlanPerformance(draft,'another-model'),{});
-  assert.deepEqual(healthPlanPerformance({...draft,professionalId:'beastmoney.money-coach'},'gpt-5'),{});
+  assert.deepEqual(healthPlanPerformance({...draft,professionalId:'beastmoney.money-coach'},'gpt-6.2-sol'),{});
 });
 test('health evidence retrieval has a bounded budget below the unchanged member request deadline',()=>{
   assert.equal(healthEvidenceRetrievalPolicy.timeoutMs,90_000);
   assert.ok(healthEvidenceRetrievalPolicy.timeoutMs < 170_000);
   assert.equal(healthEvidenceRetrievalPolicy.searchContextSize,'medium');
 });
-test('longer original-document allowance is limited to GPT-5 Health with attached originals',()=>{
+test('longer original-document allowance is limited to GPT-6.2 Sol Health with attached originals',()=>{
   const attached = {...ctx,documents:[{id:'d',title:'Original',content:{}}]};
-  assert.equal(healthDocumentPlanTimeout(attached,'gpt-5'),90_000);
-  assert.equal(healthDocumentPlanTimeout(ctx,'gpt-5'),undefined);
+  assert.equal(healthDocumentPlanTimeout(attached,'gpt-6.2-sol'),90_000);
+  assert.equal(healthDocumentPlanTimeout(ctx,'gpt-6.2-sol'),undefined);
   assert.equal(healthDocumentPlanTimeout(attached,'another-model'),undefined);
-  assert.equal(healthDocumentPlanTimeout({...attached,professionalId:'beasteducation.tutor'},'gpt-5'),undefined);
+  assert.equal(healthDocumentPlanTimeout({...attached,professionalId:'beasteducation.tutor'},'gpt-6.2-sol'),undefined);
 });
 test('VA preparation and selected files route to strong reasoning, requirements require research',()=>{
   for(const text of ['Help prepare my personal statement.','Explain my VA denial.','What evidence supports service connection?']) assert.equal(digitalStaffModelTier({...ctx,message:{...ctx.message,text}}),'strong');

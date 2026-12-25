@@ -57,6 +57,17 @@ export function buildMoneyCoachStructuredRecords(
   });
   const financialAssessment = moneyCoachFinancialAssessment(rows, cash, asOfDate);
 
+  // Use the complete cash timeline before limiting the raw source rows.
+  // Missing income or balance data blocks affordability, but cannot change a
+  // verified bill date. A single invalid bill can change which bill is first.
+  const billSources = new Set(bills.flatMap(row =>
+    ["bill", "schedule", "obligation"].map(kind => kind + ":" + (typeof row.id === "string" ? row.id : "unidentified"))
+  ));
+  const billScheduleVerified = rows.bills.length < 200 && !financialAssessment.issues.some(
+    issue => issue.blocks === "cash" && billSources.has(issue.source)
+  );
+  const firstBill = billScheduleVerified
+    ? cash.timeline.find(event => event.type === "bill") : undefined;
   const canonicalSummary = {
     domain: "beastmoney.money-coach:canonical-affordability",
     record: {
@@ -77,6 +88,9 @@ export function buildMoneyCoachStructuredRecords(
         (debt) => getDebtLifecycleStatus(debt) === "open_zero_balance"
       ).length,
       activeBillCount: bills.length,
+      billScheduleVerified,
+      nextScheduledBill: firstBill ? { name: firstBill.name, date: firstBill.date.toISOString().slice(0,10) } : null,
+      nextScheduledBillAmount: firstBill ? Math.abs(firstBill.amount) : null,
       activeIncomeCount: incomes.length,
       activeFundingSourceCount: fundingSources.length,
       moneyGoalCount: rows.goals.length,

@@ -24,7 +24,7 @@ import {
   formatProfessionalMessageTime,
   ProfessionalConversationAvatar,
 } from "@/app/components/agents/ProfessionalConversationIdentity";
-import type { DirectorRecommendation } from "@/lib/director";
+import { directorCardData, type DirectorRecommendation } from "@/lib/director";
 import { digitalStaffUnavailableMessage } from "@/lib/digitalStaffRuntime/security";
 import DirectorObjectives from "./DirectorObjectives";
 
@@ -33,7 +33,7 @@ type DirectorMessage = {
   conversationId: string;
   role: "user" | "agent";
   text: string;
-  recommendation: DirectorRecommendation | null;
+  recommendation: (Partial<DirectorRecommendation> & { rationale?: string }) | null;
   createdAt: string;
 };
 
@@ -205,10 +205,11 @@ export default function DirectorExperience() {
       { id: "director-pending-response", role: "agent", author: "Avery Stone", streaming: sending, content: pendingFailed ? <div><p>{digitalStaffUnavailableMessage}</p><button className="beast-button mt-3" type="button" onClick={() => retryTurnRef.current(pendingQuestion)}>Try again</button></div> : "Thinking…" },
     ];
   }, [activeConversation, pendingFailed, pendingQuestion, sending]);
-  const latestRecommendation = [...(activeConversation?.messages || [])]
+  const savedRecommendation = [...(activeConversation?.messages || [])]
     .reverse()
     .find((message) => message.role === "agent" && message.recommendation)
     ?.recommendation;
+  const latestRecommendation = savedRecommendation ? directorCardData(savedRecommendation) : null;
 
   async function createConversation() {
     if (requestPending.current || loading) return;
@@ -435,10 +436,10 @@ export default function DirectorExperience() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="leading-6 text-slate-400">No specialist summary was needed for this answer.</p>
+                  <p className="leading-6 text-slate-400">No specialist summary was attached to this answer.</p>
                 )}
               </AgentSmartCard>
-              <AgentSmartCard
+              {latestRecommendation.conflicts.length + latestRecommendation.limitations.length > 0 && <AgentSmartCard
                 eyebrow="Why this recommendation"
                 title="Limits and conflicts"
               >
@@ -447,7 +448,7 @@ export default function DirectorExperience() {
                     <li key={item}>• {item}</li>
                   ))}
                 </ul>
-              </AgentSmartCard>
+              </AgentSmartCard>}
             </>
           ) : (
             <AgentSmartCard

@@ -21,6 +21,7 @@ const pass = ({ children }: { children?: React.ReactNode }) =>
 const Module = require("node:module");
 const originalLoad = Module._load;
 Module._load = function (id: string, ...args: unknown[]) {
+  if (id === "@/lib/director") return require("../src/lib/director");
   if (id === "next/link")
     return {
       __esModule: true,
@@ -50,6 +51,7 @@ Module._load = function (id: string, ...args: unknown[]) {
                     "div",
                     null,
                     props.conversation,
+                    props.smartCards,
                     props.children,
                   )
               : pass,
@@ -153,4 +155,14 @@ test("a failed Director question does not appear in a different selected convers
   assert.ok(view.getByText("Question from first thread"));
   fireEvent.click(view.getByRole("button", { name: /Second thread/ }));
   assert.equal(view.queryByText("Question from first thread"), null);
+});
+
+test("Director reloads a compact saved reply and displays its next step without source arrays", async () => {
+  const recommendation = { answer: "Ready to help", nextStep: "Choose another question", recommendedHref: "/dashboard/director", recommendedProfessional: "Avery Stone", rationale: "Shared runtime" };
+  const message = { id: "saved", role: "agent", text: recommendation.answer, createdAt: threads[0].createdAt, recommendation };
+  globalThis.fetch = async () => Response.json({ conversations: [{ ...threads[0], messages: [message], messageCount: 1 }] });
+  const view = render(React.createElement(Director));
+  await waitFor(() => assert.ok(view.getByText(recommendation.nextStep)));
+  assert.ok(view.getByText(recommendation.answer));
+  assert.ok(view.getByText("No specialist summary was attached to this answer."));
 });

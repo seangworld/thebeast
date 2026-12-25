@@ -8,7 +8,7 @@ import { getMonthlyFrequencyMultiplier, normalizeRecurringAmountToMonthly } from
 import { executeSpecialist, verifySpecialistResult, type SpecialistSnapshot } from "../src/lib/directorAssignments";
 import { verifyMoneyCoachReasoning, moneyCoachResearchQuery, type MoneyCoachReasoning } from "../src/lib/moneyCoachReasoning";
 import { projectRetirementScenario, type RetirementScenario } from "../src/lib/retirementModel";
-import { selectDigitalStaffModel, validateRuntimePlan } from "../src/lib/digitalStaffRuntime/runtime";
+import { selectDigitalStaffModel, validateRuntimePlan, nextBillLookupPlan } from "../src/lib/digitalStaffRuntime/runtime";
 import { moneyCoachModelConfiguration, moneyCoachProviderLimits } from "../src/lib/moneyCoachModelConfig";
 import type { RuntimeContext, RuntimePlan } from "../src/lib/digitalStaffRuntime/types";
 const date=new Date("2026-10-18T12:00:00Z");
@@ -37,7 +37,7 @@ test("incomplete or disputed evidence cannot support an unconditional recommenda
 test("Avery rejects forged output and requests correction after sources change",()=>{const s=snapshot(),result=executeSpecialist(s,date.toISOString());assert.equal(verifySpecialistResult(result,s,date.toISOString()),null);const forged={...result,output:{...(result.output as object),monthlyIncome:99999}};assert.ok(verifySpecialistResult(forged,s,date.toISOString()));const changed=rows();changed.incomes[0].amount=2500;assert.ok(verifySpecialistResult(result,snapshot(changed),date.toISOString()));assert.equal(verifySpecialistResult(executeSpecialist(snapshot(changed),date.toISOString()),snapshot(changed),date.toISOString()),null)});
 test("bounded supporting samples retain retirement context even with many bills and debts",()=>{const r=rows();r.bills=Array.from({length:20},(_,id)=>({...r.bills[0],id:String(id)}));r.retirementScenarios=[{id:"r1",name:"Assumptions",assumptions:{}}];const records=buildMoneyCoachStructuredRecords(r,date);assert.ok(records.length<=20);assert.ok(records.some(r=>r.domain.endsWith(":retirement-scenario")))});
 test("zero-growth retirement retains ten years of annual contributions",()=>{const v=(key:string,value:number)=>({key,value,source:"user_entered_official" as const,asOf:"2026-10-18",confidence:"high" as const});const s:RetirementScenario={currentAge:v("current",40),targetAge:v("target",50),lifeExpectancy:v("life",90),inflationRate:v("inflation",2),preRetirementGrowthRate:v("growth",0),postRetirementGrowthRate:v("post",0),safeWithdrawalRate:v("withdrawal",4),retirementBalances:[v("balance",10000)],annualContributions:[v("annual",1000)],retirementIncome:[],annualExpenses:v("expenses",30000)};assert.equal(projectRetirementScenario(s).projectedBalance,20000);assert.match(projectRetirementScenario(s).warnings.join(),/not guarantees/)});
-test("Money-only explicit candidates preserve other agents' model selection",()=>{const c=context();assert.equal(selectDigitalStaffModel(c,{BEAST_MONEY_COACH_MODEL_CONFIG:"luna-medium-v1"}),"gpt-5.6-luna");assert.equal(selectDigitalStaffModel({...c,professionalId:"beastfusion.fusion-director"},{BEAST_MONEY_COACH_MODEL_CONFIG:"luna-medium-v1"}),"gpt-5");assert.throws(()=>moneyCoachModelConfiguration("unknown"),/Unsupported/);assert.equal(moneyCoachProviderLimits("gpt-6.1-sol").reasoning.effort,"high");assert.equal(moneyCoachProviderLimits("gpt-5.6-luna").max_output_tokens,4800)});
+test("Money-only explicit candidates preserve other agents' model selection",()=>{const c=context();assert.equal(selectDigitalStaffModel(c,{BEAST_MONEY_COACH_MODEL_CONFIG:"luna-medium-v1"}),"gpt-5.6-luna");assert.equal(selectDigitalStaffModel({...c,professionalId:"beastfusion.fusion-director"},{BEAST_MONEY_COACH_MODEL_CONFIG:"luna-medium-v1"}),"gpt-6.2-sol");assert.throws(()=>moneyCoachModelConfiguration("unknown"),/Unsupported/);assert.equal(moneyCoachProviderLimits("gpt-6.1-sol").reasoning.effort,"high");assert.equal(moneyCoachProviderLimits("gpt-5.6-luna").max_output_tokens,4800)});
 test("failed numeric grounding suppresses a recommendation and all proposed side effects",()=>{const bad=reasoning();bad.claims[0].value=9000;const p={intent:"answer",response:"You can safely pay $9000",state:context().state,nextQuestion:null,proposals:[],toolCalls:[],research:null,handoff:null,navigationTarget:null,financialAnalysis:bad,responseContract:{}} as unknown as RuntimePlan;const result=validateRuntimePlan(context(),p);assert.match(result.response,/could not verify/);assert.equal(result.research,null);assert.equal(result.proposals.length,0)});
 
 test("external Money research never receives personal balances, account numbers or names",()=>{const q=moneyCoachResearchQuery("My name is Sean Stone, SSN 123-45-6789, account 9876543210, income $175000; what is the IRS contribution limit for 2026?");assert.match(q,/IRS.*2026/);assert.doesNotMatch(q,/Sean|Stone|123|987|175000/)});
@@ -55,3 +55,55 @@ test("a legitimate recurring reimbursement is not automatically reclassified or 
  const s=rows();s.bills[0].next_due_date_after_payment="2026-11-31";assert.equal(summary(s).financialAssessment.cashVerified,false);
  const leap=rows();leap.incomes[0].next_date="2028-02-29";assert.equal(summary(leap).financialAssessment.cashVerified,true);
  });
+
+test("Next scheduled bill comes from the full timeline, not the three displayed bill rows", () => {
+  const r = rows();
+  r.bills = [25,26,27,19].map(day => ({id:String(day),name:"Bill "+day,amount:day,frequency:"monthly",due_date:day}));
+  const c = context(r);
+  const record = c.structuredRecords[0].record as Record<string,unknown>;
+  assert.deepEqual(record.nextScheduledBill,{name:"Bill 19",date:"2026-10-19"});
+  assert.equal(moneyEvidenceCatalog(c).entries.find(e=>e.selector==="nextScheduledBillAmount")?.value,19);
+});
+test("APR glossary answers can carry conditional evidence without inventing a personal rate", () => {
+  const c = context();
+  c.message.text="What is APR?";
+  const analysis: MoneyCoachReasoning = {...reasoning(c),objective:"Define APR",status:"conditional",claims:[],alternatives:[],uncertainties:["No personal rate established."]};
+  assert.deepEqual(verifyMoneyCoachReasoning(c,analysis,"answer"),[]);
+  assert.ok(verifyMoneyCoachReasoning(c,null,"answer").length);
+});
+
+test("next-bill dates survive missing cash settings but never a broken or truncated bill schedule", () => {
+  const r = rows();
+  r.cashSettings = null;
+  const read = () => buildMoneyCoachStructuredRecords(r, date)[0].record as Record<string, unknown>;
+  assert.equal(summary(r).financialAssessment.cashVerified, false);
+  assert.equal(summary(r).safeToSpendToday, null);
+  assert.deepEqual(read().nextScheduledBill, {name:"Rent",date:"2026-10-25"});
+  r.bills.push({...r.bills[0], id:"unknown", due_date:null});
+  assert.equal(read().nextScheduledBill, null);
+  r.bills = Array.from({length:200}, (_,i)=>({...r.bills[0], id:String(i)}));
+  assert.equal(read().nextScheduledBill, null);
+});
+
+test("a verified next-bill lookup is not a supported affordability recommendation", () => {
+  const r = rows();
+  r.cashSettings = null;
+  const c = context(r);
+  c.message.text = "What is my next bill due? Give only its name and due date. Do not change anything.";
+  const plan = nextBillLookupPlan(c)!;
+  const result = validateRuntimePlan(c,plan);
+  assert.equal(result.response, "Rent — due 2026-10-25.");
+  assert.deepEqual(result.validationFailures, []);
+  assert.deepEqual(result.toolCalls, []);
+  assert.deepEqual(result.proposals, []);
+  assert.equal(result.research, null);
+  assert.ok(validateRuntimePlan(c,{...plan,financialAnalysis:{...plan.financialAnalysis!,status:"supported"}}).validationFailures.length);
+  for (const q of ["Can I afford my next bill?", "What is my next bill due? Pay it.", "What is my next bill due and how should I pay it?"]) {
+    c.message.text = q;
+    assert.equal(nextBillLookupPlan(c), null);
+  }
+  r.bills[0].due_date = null;
+  const invalid = context(r);
+  invalid.message.text = "Which bill is due next?";
+  assert.doesNotMatch(nextBillLookupPlan(invalid)!.response, /Rent|2026-/);
+});

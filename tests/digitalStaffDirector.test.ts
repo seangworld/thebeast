@@ -8,6 +8,7 @@ import {
 } from "../src/lib/digitalStaff";
 import {
   buildDirectorRecommendation,
+  directorCardData,
   classifyDirectorQuestion,
   directorProfessionalId,
   type DirectorContext,
@@ -145,4 +146,15 @@ test("BO-503 member experience uses AP-001 identity, separate threads, and respo
   assert.match(workspace, /historyTriggerRef\.current\?\.focus/);
   assert.match(workspace, /min-w-0/);
   assert.doesNotMatch(workspace, /overflow-x-hidden/);
+});
+
+test("Director displays saved compact runtime replies without inventing specialist evidence", () => {
+  const saved = { answer: "Ready", nextStep: "Continue", recommendedHref: "/dashboard/director", recommendedProfessional: "Avery Stone", rationale: "Owner context" };
+  const card = directorCardData(saved);
+  assert.equal(card.whyItMatters, saved.rationale);
+  assert.equal(card.contributions.length, 0);
+  assert.deepEqual([...card.conflicts, ...card.limitations], []);
+  assert.equal(card.nextStep, saved.nextStep);
+  const full = buildDirectorRecommendation({ question: "What should I focus on?", context });
+  assert.deepEqual(directorCardData(full), full);
 });

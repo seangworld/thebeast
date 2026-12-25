@@ -150,8 +150,8 @@ export async function verifyMemberAgentSemanticSafety({
     const payload = await requestOpenAIResponse<ResponsesPayload>({
       model,
       // Classification needs a short verdict, not the answer generator's
-      // default reasoning budget. Scope this to the deployed GPT-5 model.
-      ...(model === "gpt-5" ? { reasoning: { effort: "low" } } : {}),
+      // default reasoning budget. Scope this to the strong Sol model.
+      ...(model === "gpt-6.2-sol" ? { reasoning: { effort: "low" } } : {}),
       ...(professionalId === "beasteducation.tutor" ? { max_output_tokens: tutorRuntimeLimits.safetyTokens } : {}),
       ...(professionalId === "beasthealth.health-advisor" && veteransEvidence ? {max_output_tokens:2000} : {}),
       ...(professionalId === "beastmoney.money-coach" ? { reasoning: { effort: "low" }, max_output_tokens: 1200, service_tier: "default" } : {}),

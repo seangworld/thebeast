@@ -23,7 +23,7 @@ import { createRouteClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const healthModel = process.env.OPENAI_HEALTH_MODEL || "gpt-5";
+const healthModel = process.env.OPENAI_HEALTH_MODEL || "gpt-6.2-sol";
 const maxQuestionLength = 2_000;
 
 type HealthDocumentRow = {

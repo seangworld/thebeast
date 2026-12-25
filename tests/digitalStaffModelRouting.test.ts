@@ -62,7 +62,7 @@ test("DS-MODEL-ROUTE maps every approved evaluation case to its expected task ti
   }
 });
 
-test("DS-MODEL-ROUTE selects Luna for ordinary turns and gpt-5 for strong work", () => {
+test("DS-MODEL-ROUTE selects Luna for ordinary turns and gpt-6.2-sol for strong work", () => {
   const emptyEnvironment = {};
   assert.equal(
     selectDigitalStaffModel(context("Explain my saved debt picture."), emptyEnvironment),
@@ -132,4 +132,9 @@ test("DS-MODEL-ROUTE keeps generation and isolated verification on the fast mode
     if (originalStrongModel === undefined) delete process.env.OPENAI_DIGITAL_STAFF_STRONG_MODEL;
     else process.env.OPENAI_DIGITAL_STAFF_STRONG_MODEL = originalStrongModel;
   }
+});
+
+test("Retired strong default cannot silently return to the claim verification path", () => {
+  const claim = {...context("Explain my VA denial."), professionalId: "beasthealth.health-advisor" as const, workspace: "/dashboard/health/veterans"};
+  assert.equal(selectDigitalStaffModel(claim, {}), "gpt-6.2-sol");
 });

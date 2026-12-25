@@ -10,7 +10,7 @@ import { createRouteClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const model = process.env.OPENAI_EDUCATION_MODEL || "gpt-5";
+const model = process.env.OPENAI_EDUCATION_MODEL || "gpt-6.2-sol";
 
 export async function POST(request: Request) {
   const supabase = createRouteClient();
