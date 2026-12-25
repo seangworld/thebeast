@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   }
 
   if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "BeastHunter research is not configured in this environment." }, { status: 503 });
-  const common = { model: process.env.OPENAI_BEAST_HUNTER_MODEL || "gpt-5", store: false, tools: [{ type: "web_search" as const, search_context_size: "high" as const }], tool_choice: "required" as const, include: ["web_search_call.action.sources"] };
+  const common = { model: process.env.OPENAI_BEAST_HUNTER_MODEL || "gpt-6.2-sol", store: false, tools: [{ type: "web_search" as const, search_context_size: "high" as const }], tool_choice: "required" as const, include: ["web_search_call.action.sources"] };
 
   if (body.action === "validate") {
     const payload = await requestOpenAIResponse<BeastHunterResearchPayload>({ ...common, instructions: "You are BeastHunter's validation analyst. Use current attributable web evidence. Be conservative and never guarantee revenue. Return a decisive Go, Caution, or No-Go assessment. Opportunity economics must clearly distinguish price, gross revenue, operating cost, margin, and income confidence; use ranges and state uncertainty.", input: JSON.stringify({ opportunity, task: "Deeply validate demand, competitors, price per sale/customer/subscription, revenue model, monthly sales needed, realistic gross revenue range, operating cost, gross margin, break-even, time to first revenue, income confidence, startup cost, build effort, marketing difficulty, dependencies, proceed/reject reasons, and next steps." }), text: { format: { type: "json_schema", name: "beast_hunter_validation", strict: true, schema: beastHunterValidationSchema } } });

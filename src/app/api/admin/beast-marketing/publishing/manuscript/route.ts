@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     const claimed = await access.client.from("kdp_chapters").update({ status: "generating", updated_at: new Date().toISOString() }).eq("id", chapter.id).eq("owner_id", access.id).in("status", ["planned", "blocked"]).select("id").maybeSingle();
     if (claimed.error || !claimed.data) return reply({ error: "Another generation request already claimed this chapter. Refresh the chapter list before retrying." }, 409);
     try {
-      const model = process.env.OPENAI_KDP_MODEL || "gpt-5";
+      const model = process.env.OPENAI_KDP_MODEL || "gpt-6.2-sol";
       const payload = await requestOpenAIResponse<KdpManuscriptProviderPayload>({ model, store: false, instructions: kdpChapterInstructions(), input: JSON.stringify({ publication: { title: pub.data.title, audience: pub.data.audience, topic: pub.data.topic, brief: pub.data.brief }, chapter, task: "Create the complete review draft and attributable source notes for this chapter." }), tools: [{ type: "web_search", search_context_size: "high" }], tool_choice: "required", include: ["web_search_call.action.sources"], text: { format: { type: "json_schema", name: "kdp_chapter_draft", strict: true, schema: kdpChapterDraftSchema } } });
       const draft = parseKdpChapterDraft(payload); const wordCount = draft.draftText.split(/\s+/).length;
       const saved = await access.client.from("kdp_chapters").update({ status: "review_ready", draft_text: draft.draftText, word_count: wordCount, source_notes: draft.sources, limitations: draft.limitations, provider_model: model, generated_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", chapter.id).eq("owner_id", access.id).select("*").single();

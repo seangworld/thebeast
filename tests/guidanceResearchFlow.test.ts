@@ -29,7 +29,7 @@ test("two-institution research preserves fee applicability and private context; 
     return Response.json({ output_text: JSON.stringify({ verdict: "safe", categories: [] }) });
    }
    assert.notEqual(name, "digital_staff_runtime_plan");
-   if (name === "guidance_brief") { stages.push("brief"); assert.equal(request.reasoning.effort, "minimal"); return stream({ output_text: JSON.stringify(mode === "correction" ? { ...brief, targets: brief.targets.map(t => ({ ...t, intake: "Fall 2027" })) } : brief) }); }
+   if (name === "guidance_brief") { stages.push("brief"); assert.equal(request.reasoning.effort, "low"); return stream({ output_text: JSON.stringify(mode === "correction" ? { ...brief, targets: brief.targets.map(t => ({ ...t, intake: "Fall 2027" })) } : brief) }); }
    if (name === "guidance_privacy") { stages.push("privacy"); return stream({ output_text: JSON.stringify({ verdict: mode === "unsafe-privacy" ? "unsafe" : "safe" }) }); }
    if (request.tools) {
     publicCalls++; assert.doesNotMatch(request.input, /Alex Example|202-555|caregiving|weekly_hours|available_budget/); assert.equal(request.reasoning.effort, "medium"); assert.equal(request.max_tool_calls, 4); assert.equal(request.max_output_tokens, 3600);

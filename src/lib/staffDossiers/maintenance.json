@@ -464,6 +464,28 @@
       "affectedStaffIds": [
         "agency.cole-mercer"
       ]
+    },
+    {
+      "date": "2026-12-25",
+      "executor": "Codex",
+      "version": "GitHub reconciliation of December 24-25 production agent changes",
+      "affectedStaffIds": [
+        "beasteducation.guidance-counselor",
+        "beasteducation.tutor",
+        "beasthealth.health-advisor",
+        "beastmoney.money-coach",
+        "beastfusion.fusion-director",
+        "beastfusion.orchestrator-3",
+        "beastfusion.developer-agent",
+        "beastfusion.proposal-agent",
+        "beastfusion.reviewer-agent",
+        "beastfusion.policy.marketing_specialist",
+        "beastfusion.observer-agent",
+        "beastfusion.outcome-agent"
+      ],
+      "reason": "Replace retired strong defaults for staff, health, education, Hunter and manuscript routes. Preserve model overrides, billing and access controls. Align Money Coach definitions and next-bill answers with the existing evidence checks. Migrate Tutor and shared Home planning and inventory chat defaults before GPT-4.1 mini retirement. Clarify multiplication explanations and distinguish general comparison methods from program research. Handle saved compact replies without a page exception. Retain detailed specialist evidence where present. Keep formatting instructions on general comparison questions local. Preserve research requirements for specific costs and deadlines. Separate bill schedule validation from unrelated missing cash data. Reject incomplete schedules.",
+      "evidence": "Signed-in checks and regressions in digitalStaffDirector, guidanceNativeSchoolPlan and moneyCoachUpgrade. No competency change.",
+      "sourceDigest": "8d941af39ebffc858735e199fdf804a6b3b14b612ab1871328be1bfb23c03ece"
     }
   ]
 }

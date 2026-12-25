@@ -27,12 +27,13 @@ export async function POST(request: Request) {
   }
   if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "Photo detection is not configured." }, { status: 503, headers });
 
+  const model = process.env.OPENAI_LEARNING_MODEL || "gpt-6-luna";
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: createOpenAIRequestHeaders(crypto.randomUUID()),
     body: JSON.stringify({
-      model: process.env.OPENAI_LEARNING_MODEL || "gpt-4.1-mini",
-      temperature: 0.1,
+      model,
+      ...(model === "gpt-6-luna" ? { reasoning_effort: "none" } : { temperature: 0.1 }),
       response_format: { type: "json_object" },
       messages: [{ role: "user", content: [
         { type: "text", text: `Identify ordinary personal possessions visibly present in this ${String(body?.room || "room").slice(0, 80)} photo. Return JSON only as {"items":[{"name":"...","quantity":1,"details":"brief visible identifying detail or null"}]}. Do not infer ownership, value, serial numbers, hidden items, people, documents, addresses, or sensitive information. Omit uncertain objects. Maximum 25 items.` },

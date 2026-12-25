@@ -14,8 +14,8 @@ function payload(value: unknown, seen: string[] = []) {
 const stream = (p: unknown) => new Response("data: " + JSON.stringify({ type: "response.completed", response: p }) + "\n\n");
 
 test("goal/location school requests route to native research without names, catalog, URLs or current-date wording", () => {
- for (const text of [ctx.message.text, "I live near Virginia Beach and want you to find schools for an IT career.", "Recommend college programs that fit my goals.", "Create a schooling plan with suitable training options."]) assert.equal(requiresDeterministicResearch({ ...ctx, message: { ...ctx.message, text } }), true);
- for (const text of ["I live in Virginia Beach.", "Read my saved education profile.", "Compare my saved programs.", "Draft a truthful application statement."]) assert.equal(requiresDeterministicResearch({ ...ctx, message: { ...ctx.message, text } }), false);
+ for (const text of ["How should I compare two training programs? Give current tuition and deadlines.", "Compare two programs at MIT and Stanford.", "How do I compare college tuition and fees?", ctx.message.text, "I live near Virginia Beach and want you to find schools for an IT career.", "Recommend college programs that fit my goals.", "Create a schooling plan with suitable training options."]) assert.equal(requiresDeterministicResearch({ ...ctx, message: { ...ctx.message, text } }), true);
+ for (const text of ["How should I compare two training programs? Give two general criteria without looking up schools.", "How do I compare two colleges? List three factors.", "What is one way to compare two study programs? One sentence only.", "How should I compare two schools?", "I live in Virginia Beach.", "Read my saved education profile.", "Compare my saved programs.", "Draft a truthful application statement."]) assert.equal(requiresDeterministicResearch({ ...ctx, message: { ...ctx.message, text } }), false);
  assert.ok(parseGuidanceBrief(brief)); // Empty organization is intentional discovery, not an invalid selected school.
 });
 

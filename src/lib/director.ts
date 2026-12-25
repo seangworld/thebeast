@@ -264,3 +264,17 @@ export function buildDirectorRecommendation({
     limitations,
   };
 }
+
+// Runtime conversations can store a compact recommendation without specialist evidence.
+export function directorCardData(saved: Partial<DirectorRecommendation> & { rationale?: string }) {
+  return {
+    ...saved,
+    whatChanged: saved.whatChanged || "Director response",
+    whyItMatters: saved.whyItMatters || saved.rationale || "",
+    recommendedHref: saved.recommendedHref || "/dashboard/director",
+    recommendedProfessional: saved.recommendedProfessional || "Avery Stone",
+    contributions: Array.isArray(saved.contributions) ? saved.contributions : [],
+    conflicts: Array.isArray(saved.conflicts) ? saved.conflicts : [],
+    limitations: Array.isArray(saved.limitations) ? saved.limitations : [],
+  };
+}

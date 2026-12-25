@@ -20,6 +20,7 @@ test('Tutor bounds both worksheet and teaching calls, preserves usage, and retur
  const fetchImpl=(async(_url,init)=>{assert.ok(init?.signal);const body=JSON.parse(String(init.body));calls.push(body);return calls.length===1?payload('2x=6; learner wrote x=2'):payload();}) as typeof fetch;
  const result=await callOpenAILearningSpecialist(request(true),{apiKey,fetchImpl,onReceipt:r=>receipts.push(r)});
  assert.equal(result.status,'ready');assert.equal(calls.length,2);
+ if (!process.env.OPENAI_LEARNING_MODEL) assert.ok(calls.every(c=>c.model==="gpt-6-luna" && c.reasoning_effort==="none" && !("temperature" in c)));
  assert.equal(calls[0].max_completion_tokens,tutorRuntimeLimits.transcriptionTokens);assert.equal(calls[1].max_completion_tokens,tutorRuntimeLimits.teachingTokens);
  assert.ok(calls.every(c=>c.store===false&&c.n===1&&!c.tools));
  assert.match(JSON.stringify(calls[1]),/2x=6; learner wrote x=2/);

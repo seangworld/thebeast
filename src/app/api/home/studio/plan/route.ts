@@ -56,14 +56,15 @@ export async function POST(request: Request) {
     const timeout = setTimeout(() => controller.abort(), 75_000);
     let providerResponse: Response;
     try {
+      const model = process.env.OPENAI_HOME_STUDIO_MODEL || process.env.OPENAI_LEARNING_MODEL || "gpt-6-luna";
       providerResponse = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: createOpenAIRequestHeaders(crypto.randomUUID()),
         signal: controller.signal,
         body: JSON.stringify({
-          model: process.env.OPENAI_HOME_STUDIO_MODEL || process.env.OPENAI_LEARNING_MODEL || "gpt-4.1-mini",
+          model,
           store: false,
-          temperature: 0.2,
+          ...(model === "gpt-6-luna" ? { reasoning_effort: "none" } : { temperature: 0.2 }),
           response_format: {
             type: "json_schema",
             json_schema: { name: "beast_home_studio_plan", strict: true, schema: homeStudioPlanSchema },
